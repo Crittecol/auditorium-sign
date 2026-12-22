@@ -85,7 +85,7 @@
   }
 
   // ---- data ------------------------------------------------------------------
-  var state = { screen: null, sessions: [], films: {}, lastOk: null, error: null };
+  var state = { screen: null, sessions: [], films: {}, posters: {}, lastOk: null, error: null };
   var CACHE_KEY = "signCache:" + auditorium;
 
   function api(path) {
@@ -118,6 +118,47 @@
     });
   }
 
+  // Poster lookup from the public ticketing page: { normalized title: url }
+  var POSTER_TTL = 30 * 60e3;
+  var postersAt = 0;
+
+  function normTitle(t) {
+    return String(t || "").toLowerCase().replace(/&amp;/g, "&").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
+  function refreshPosters() {
+    var base = (cfg.TICKETING_BASE || "").replace(/\/+$/, "");
+    var site = params.get("site") || cfg.TICKETING_SITE_TOKEN;
+    if (!base || !site || Date.now() - postersAt < POSTER_TTL) return Promise.resolve();
+    return fetch(base + "/sessions/?siteToken=" + encodeURIComponent(site), { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("Ticketing " + r.status);
+        return r.text();
+      })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var map = {};
+        Array.prototype.forEach.call(doc.querySelectorAll('img[src*="Media/Poster"]'), function (img) {
+          var src = img.getAttribute("src");
+          var code = (src.match(/[?&]code=([^&]+)/) || [])[1];
+          var key = normTitle(img.getAttribute("alt"));
+          if (!code || !key || map[key]) return;
+          map[key] = base + "/Media/Poster?siteToken=" + encodeURIComponent(site) +
+            "&code=" + encodeURIComponent(code) + "&isHighRes=true";
+        });
+        if (Object.keys(map).length) state.posters = map;
+        postersAt = Date.now();
+      })
+      .catch(function (e) { console.warn("Poster lookup failed:", e); });
+  }
+
+  function posterFor(film, session) {
+    return state.posters[normTitle(film && film.Title)] ||
+      state.posters[normTitle(film && film.ShortName)] ||
+      state.posters[normTitle(session && session.Title)] ||
+      (film && (film.FilmPosterUrl || film.FilmPosterThumbnailUrl)) || null;
+  }
+
   function refresh() {
     if (demo) return Promise.resolve(loadDemo()).then(render);
     if (!auditorium) return fail("No auditorium number. Use …/1 or ?screen=1");
@@ -148,7 +189,7 @@
         sessions.forEach(function (s) { if (parseTime(s.FeatureStartTime) < horizon) ids[s.FilmId] = 1; });
         return Promise.all(Object.keys(ids).map(function (id) {
           return getFilm(id).catch(function () { return null; });
-        }));
+        }).concat(refreshPosters()));
       })
       .then(function () {
         state.lastOk = new Date();
@@ -172,14 +213,14 @@
 
   function saveCache() {
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ screen: state.screen, sessions: state.sessions, films: state.films }));
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ screen: state.screen, sessions: state.sessions, films: state.films, posters: state.posters }));
     } catch (e) { /* storage full or disabled */ }
   }
 
   function loadCache() {
     try {
       var c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-      if (c) { state.screen = state.screen || c.screen; state.sessions = c.sessions || []; state.films = Object.assign(c.films || {}, state.films); }
+      if (c) { state.screen = state.screen || c.screen; state.sessions = c.sessions || []; state.films = Object.assign(c.films || {}, state.films); state.posters = Object.keys(state.posters).length ? state.posters : (c.posters || {}); }
     } catch (e) { /* ignore */ }
   }
 
@@ -258,7 +299,7 @@
         p.later.slice(0, 5).map(function (l) { return '<span class="t">' + esc(fmtTime(parseTime(l.FeatureStartTime))) + "</span>"; }).join("")
       : "";
 
-    setPoster(film && (film.FilmPosterUrl || film.FilmPosterThumbnailUrl), title);
+    setPoster(posterFor(film, s), title);
     fitTitle();
     setStatus();
   }

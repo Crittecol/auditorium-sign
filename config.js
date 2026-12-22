@@ -8,6 +8,13 @@ window.SIGN_CONFIG = {
 
   API_BASE: "https://api.us.veezi.com",
 
+  // Posters. The API's FilmPosterUrl links are dead, so posters come from the
+  // public ticketing site instead: the sign reads its showtimes page, matches
+  // film titles, and loads /Media/Poster?...&isHighRes=true.
+  // The site token is the public one in your ticketing URL (not the API token).
+  TICKETING_BASE: "https://ticketing.useast.veezi.com",
+  TICKETING_SITE_TOKEN: "ywfef5289a2j9h3n9tgsr4kw84",
+
   // Label shown above the movie. "{n}" = auditorium number.
   THEATER_LABEL: "THEATER {n}",
 

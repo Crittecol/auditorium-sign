@@ -18,6 +18,12 @@ Optional query params: `grace=20` (minutes to keep "Now Showing" after the
 feature starts), `refresh=120` (seconds between API polls), `private=1` (include
 private sessions), `reload=6` (hours between full page reloads).
 
+Posters: the API's `FilmPosterUrl` links return 404, so the sign reads the
+public ticketing page (`TICKETING_BASE` + `TICKETING_SITE_TOKEN` in
+`config.js`), matches each poster to a film by its title, and loads
+`/Media/Poster?...&isHighRes=true`. If a film isn't on the ticketing page, the
+sign falls back to the API link, then to the title in text.
+
 The auditorium number is matched to Veezi's `ScreenNumber`, then to a trailing
 number in the screen `Name` ("Screen 3"), then to the screen `Id`.
 
