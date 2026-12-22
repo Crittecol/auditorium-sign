@@ -15,6 +15,11 @@ window.SIGN_CONFIG = {
   TICKETING_BASE: "https://ticketing.useast.veezi.com",
   TICKETING_SITE_TOKEN: "ywfef5289a2j9h3n9tgsr4kw84",
 
+  // The theater's time zone (IANA name). The sign uses this instead of the
+  // player's own zone, so a Pi left on UTC still shows the right shows/clock.
+  // Set to "" to trust the device.
+  TIME_ZONE: "America/New_York",
+
   // Label shown above the movie. "{n}" = auditorium number.
   THEATER_LABEL: "THEATER {n}",
 

@@ -56,8 +56,11 @@ is public.
   unless `private=1`.
 - If the API is unreachable, the sign keeps showing the last good data (cached
   in localStorage) with a small "Offline" note.
-- Veezi times have no time zone, so the sign's clock and time zone must match
-  the theater's.
+- Veezi times have no time zone. The sign reads them in `TIME_ZONE`
+  (`America/New_York`) and compares them with the current time there, whatever
+  zone the player is set to. The player's clock still has to be correct.
+- Times are always 12-hour (`4:10 PM`), formatted by hand so a player's locale
+  can't switch them to 24-hour.
 
 ## Local preview
 

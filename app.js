@@ -70,8 +70,35 @@
     return new Date(showTime(s).getTime() + (runMin - endBufferMin) * 60e3);
   }
 
+  // Current wall-clock time at the theater, as a Date whose local fields read
+  // as theater time. Veezi times are theater-local with no zone, so comparing
+  // against this keeps the sign right even if the player is set to UTC.
+  var timeZone = params.get("tz") || cfg.TIME_ZONE || "";
+  var tzFmt = null;
+  try {
+    if (timeZone) {
+      tzFmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: timeZone, hourCycle: "h23", year: "numeric", month: "numeric",
+        day: "numeric", hour: "numeric", minute: "numeric", second: "numeric",
+      });
+    }
+  } catch (e) { console.warn("Bad TIME_ZONE " + timeZone + ", using device time"); }
+
+  function theaterNow() {
+    if (!tzFmt) return new Date();
+    var p = {};
+    tzFmt.formatToParts(new Date()).forEach(function (x) { p[x.type] = +x.value; });
+    return new Date(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second);
+  }
+
+  // Formatted by hand: kiosk players (e.g. Yodeck on Raspberry Pi) often run
+  // with a 24-hour or "C" locale, so toLocaleTimeString can't be trusted.
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
   function fmtTime(d) {
-    return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    var h = d.getHours(), m = d.getMinutes();
+    return (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + " " + (h < 12 ? "AM" : "PM");
   }
 
   function sameDay(a, b) {
@@ -82,7 +109,7 @@
     if (sameDay(d, now)) return "";
     var tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1);
     if (sameDay(d, tomorrow)) return "Tomorrow";
-    return d.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+    return DAYS[d.getDay()] + ", " + MONTHS[d.getMonth()] + " " + d.getDate();
   }
 
   function fmtRating(r) {
@@ -198,7 +225,7 @@
         state.sessions = sessions;
 
         // Only fetch films we're likely to show (next ~2 days on this screen)
-        var horizon = Date.now() + 48 * 3600e3;
+        var horizon = theaterNow().getTime() + 48 * 3600e3;
         var ids = {};
         sessions.forEach(function (s) { if (showTime(s) < horizon) ids[s.FilmId] = 1; });
         return Promise.all(Object.keys(ids).map(function (id) {
@@ -206,7 +233,7 @@
         }).concat(refreshPosters()));
       })
       .then(function () {
-        state.lastOk = new Date();
+        state.lastOk = theaterNow();
         state.error = null;
         saveCache();
         render();
@@ -263,7 +290,7 @@
   var shownPoster = null;
 
   function render() {
-    var now = new Date();
+    var now = theaterNow();
     el.clock.textContent = fmtTime(now);
 
     var p = pick(now);
@@ -377,7 +404,7 @@
 
   // ---- demo data (?demo) -----------------------------------------------------
   function loadDemo() {
-    var base = new Date(); base.setSeconds(0, 0);
+    var base = theaterNow(); base.setSeconds(0, 0);
     function at(minFromNow) {
       var d = new Date(base.getTime() + minFromNow * 60e3);
       var p = function (n) { return String(n).padStart(2, "0"); };
@@ -390,7 +417,7 @@
     state.screen = { Id: 1, Name: "Screen " + (auditorium || 1), ScreenNumber: auditorium || "1" };
     state.films = { F1: { Id: "F1", Title: "The Long Way Home", Rating: "PG13", Duration: 128, FilmPosterUrl: "" } };
     state.sessions = [sess(1, "F1", 42, 128), sess(2, "F1", 42 + 190, 128), sess(3, "F1", 42 + 380, 128)];
-    state.lastOk = new Date();
+    state.lastOk = theaterNow();
     state.error = null;
   }
 
