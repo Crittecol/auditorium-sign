@@ -1,0 +1,26 @@
+// Site-wide settings. Every value can also be overridden per sign with a URL
+// query param of the same lowercase name, e.g. ?token=...&grace=15
+window.SIGN_CONFIG = {
+  // Veezi access token (Back Office → Site → API). Leave empty and pass
+  // ?token=... in the sign URL instead if you don't want it in the repo.
+  // The sign remembers a URL token in localStorage after the first load.
+  VEEZI_TOKEN: "",
+
+  API_BASE: "https://api.us.veezi.com",
+
+  // Label shown above the movie. "{n}" = auditorium number.
+  THEATER_LABEL: "THEATER {n}",
+
+  // Keep showing the current film as "Now Showing" for this many minutes
+  // after the feature starts, then flip to the next show.
+  NOW_SHOWING_GRACE_MIN: 20,
+
+  // Include private (rental) sessions.
+  SHOW_PRIVATE: false,
+
+  // How often to re-fetch sessions from Veezi (seconds).
+  REFRESH_SEC: 120,
+
+  // Full page reload interval (hours) so the sign picks up new deploys.
+  RELOAD_HOURS: 6,
+};

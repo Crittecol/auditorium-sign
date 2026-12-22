@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auditorium Sign</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="sign" class="sign is-loading">
+    <div class="backdrop" id="backdrop"></div>
+
+    <section class="poster-col">
+      <div class="poster-frame">
+        <img id="poster" class="poster" alt="">
+        <div id="poster-fallback" class="poster-fallback"></div>
+      </div>
+    </section>
+
+    <section class="info-col">
+      <header class="topbar">
+        <div class="theater" id="theater">THEATER</div>
+        <div class="clock" id="clock"></div>
+      </header>
+
+      <div class="film">
+        <h1 class="title" id="title"></h1>
+        <div class="meta" id="meta"></div>
+      </div>
+
+      <div class="show">
+        <div class="show-label" id="show-label"></div>
+        <div class="show-time" id="show-time"></div>
+        <div class="later" id="later"></div>
+      </div>
+    </section>
+
+    <div class="status" id="status"></div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

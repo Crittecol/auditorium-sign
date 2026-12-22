@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Auditorium Sign</title>
+  <script>
+    // GitHub Pages has no routing, so /<repo>/3 lands here. Turn the trailing
+    // number into ?screen=3 and hand off to the real page next to it.
+    (function () {
+      var segs = location.pathname.split("/").filter(Boolean);
+      for (var i = segs.length - 1; i >= 0; i--) {
+        if (/^\d+$/.test(segs[i])) {
+          var base = "/" + segs.slice(0, i).join("/");
+          if (base.length > 1) base += "/";
+          var q = new URLSearchParams(location.search);
+          q.set("screen", String(+segs[i]));
+          location.replace(base + "?" + q.toString() + location.hash);
+          return;
+        }
+      }
+      document.addEventListener("DOMContentLoaded", function () {
+        document.body.textContent = "Not found. Use /<auditorium number>, e.g. /1";
+      });
+    })();
+  </script>
+  <style>body{background:#000;color:#888;font:24px sans-serif;display:grid;place-items:center;height:100vh;margin:0}</style>
+</head>
+<body></body>
+</html>
