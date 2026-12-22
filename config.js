@@ -1,5 +1,5 @@
 // Site-wide settings. Every value can also be overridden per sign with a URL
-// query param of the same lowercase name, e.g. ?token=...&grace=15
+// query param of the same lowercase name, e.g. ?token=...&buffer=15
 window.SIGN_CONFIG = {
   // Veezi access token (Back Office → Site → API). Leave empty and pass
   // ?token=... in the sign URL instead if you don't want it in the repo.
@@ -18,9 +18,10 @@ window.SIGN_CONFIG = {
   // Label shown above the movie. "{n}" = auditorium number.
   THEATER_LABEL: "THEATER {n}",
 
-  // Keep showing the current film as "Now Showing" for this many minutes
-  // after the feature starts, then flip to the next show.
-  NOW_SHOWING_GRACE_MIN: 20,
+  // Show times are the session's PreShowStartTime. The current film stays
+  // "Now Playing" until show time + runtime - this many minutes, then the sign
+  // flips to the next show.
+  NOW_PLAYING_END_BUFFER_MIN: 10,
 
   // Include private (rental) sessions.
   SHOW_PRIVATE: false,

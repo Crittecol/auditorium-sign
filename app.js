@@ -12,7 +12,7 @@
 
   var auditorium = getAuditorium();
   var demo = params.has("demo");
-  var graceMin = num("grace", cfg.NOW_SHOWING_GRACE_MIN || 20);
+  var endBufferMin = num("buffer", cfg.NOW_PLAYING_END_BUFFER_MIN != null ? cfg.NOW_PLAYING_END_BUFFER_MIN : 10);
   var refreshSec = Math.max(30, num("refresh", cfg.REFRESH_SEC || 120));
   var reloadHours = num("reload", cfg.RELOAD_HOURS || 6);
   var showPrivate = params.has("private") ? params.get("private") !== "0" : !!cfg.SHOW_PRIVATE;
@@ -55,6 +55,20 @@
   // Veezi times are site-local with no zone ("2025-06-28T17:00:00"); JS parses
   // those as local time, so the sign's clock/timezone must match the theater.
   function parseTime(s) { return s ? new Date(s) : null; }
+
+  // The advertised show time is when the pre-show starts.
+  function showTime(s) { return parseTime(s.PreShowStartTime) || parseTime(s.FeatureStartTime); }
+
+  // "Now Playing" lasts until show time + film runtime - buffer.
+  function playingUntil(s) {
+    var film = state.films[s.FilmId];
+    var runMin = film && film.Duration;
+    if (!runMin) {
+      var fs = parseTime(s.FeatureStartTime), fe = parseTime(s.FeatureEndTime);
+      runMin = fs && fe ? (fe - fs) / 60e3 : 120;
+    }
+    return new Date(showTime(s).getTime() + (runMin - endBufferMin) * 60e3);
+  }
 
   function fmtTime(d) {
     return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -180,13 +194,13 @@
             (showPrivate || s.ShowType !== "Private") &&
             s.Status !== "Planned";
         });
-        sessions.sort(function (a, b) { return parseTime(a.FeatureStartTime) - parseTime(b.FeatureStartTime); });
+        sessions.sort(function (a, b) { return showTime(a) - showTime(b); });
         state.sessions = sessions;
 
         // Only fetch films we're likely to show (next ~2 days on this screen)
         var horizon = Date.now() + 48 * 3600e3;
         var ids = {};
-        sessions.forEach(function (s) { if (parseTime(s.FeatureStartTime) < horizon) ids[s.FilmId] = 1; });
+        sessions.forEach(function (s) { if (showTime(s) < horizon) ids[s.FilmId] = 1; });
         return Promise.all(Object.keys(ids).map(function (id) {
           return getFilm(id).catch(function () { return null; });
         }).concat(refreshPosters()));
@@ -226,22 +240,19 @@
 
   // ---- what to show ----------------------------------------------------------
   function pick(now) {
-    var graceMs = graceMin * 60e3;
     var upcoming = [], current = null;
 
     state.sessions.forEach(function (s) {
-      var start = parseTime(s.FeatureStartTime);
-      var end = parseTime(s.FeatureEndTime) || new Date(start.getTime() + 2 * 3600e3);
-      if (start > now) upcoming.push(s);
-      else if (now < end && now - start < graceMs) current = s;
+      if (showTime(s) > now) upcoming.push(s);
+      else if (now < playingUntil(s)) current = s;
     });
 
     var featured = current || upcoming[0] || null;
     if (!featured) return null;
 
-    var featuredStart = parseTime(featured.FeatureStartTime);
+    var featuredStart = showTime(featured);
     var later = upcoming.filter(function (s) {
-      var t = parseTime(s.FeatureStartTime);
+      var t = showTime(s);
       return s !== featured && s.FilmId === featured.FilmId && sameDay(t, featuredStart);
     });
 
@@ -276,7 +287,7 @@
     el.sign.className = "sign";
     var s = p.session;
     var title = (film && (film.Title || film.ShortName)) || s.Title || "";
-    var start = parseTime(s.FeatureStartTime);
+    var start = showTime(s);
 
     el.title.textContent = title;
 
@@ -290,13 +301,13 @@
     else if (s.FewTicketsLeft) meta.push('<span class="pill">Few seats left</span>');
     el.meta.innerHTML = meta.join("");
 
-    el.showLabel.textContent = p.nowShowing ? "Now Showing" : "Next Show";
+    el.showLabel.textContent = p.nowShowing ? "Now Playing" : "Next Show";
     var day = dayLabel(start, now);
     el.showTime.innerHTML = (day ? '<span class="day">' + esc(day) + "</span>" : "") + esc(fmtTime(start));
 
     el.later.innerHTML = p.later.length
       ? '<span class="lbl">' + (p.nowShowing ? "Next" : "Later") + "</span>" +
-        p.later.slice(0, 5).map(function (l) { return '<span class="t">' + esc(fmtTime(parseTime(l.FeatureStartTime))) + "</span>"; }).join("")
+        p.later.slice(0, 5).map(function (l) { return '<span class="t">' + esc(fmtTime(showTime(l))) + "</span>"; }).join("")
       : "";
 
     setPoster(posterFor(film, s), title);

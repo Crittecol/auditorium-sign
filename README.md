@@ -14,8 +14,8 @@ https://<user>.github.io/<repo>/1?token=XXXX   ← supplies the Veezi token
 https://<user>.github.io/<repo>/1?demo         ← fake data, no token needed
 ```
 
-Optional query params: `grace=20` (minutes to keep "Now Showing" after the
-feature starts), `refresh=120` (seconds between API polls), `private=1` (include
+Optional query params: `buffer=10` (minutes before the end of the film at
+which "Now Playing" switches to the next show), `refresh=120` (seconds between API polls), `private=1` (include
 private sessions), `reload=6` (hours between full page reloads).
 
 Posters: the API's `FilmPosterUrl` links return 404, so the sign reads the
@@ -46,10 +46,12 @@ is public.
 
 ## Behavior
 
+- Show times are each session's `PreShowStartTime`.
 - **Next Show** shows the next session in this auditorium, with any later times
   for the same film that day.
-- **Now Showing** shows the current film until `grace` minutes after the feature
-  starts, then the sign switches to the next session.
+- **Now Playing** shows the current film until show time + runtime (the film's
+  `Duration`) − `buffer` minutes (10 by default). Then the sign switches to the
+  next session.
 - Sessions with status `Planned` are skipped. `Private` sessions are skipped
   unless `private=1`.
 - If the API is unreachable, the sign keeps showing the last good data (cached
